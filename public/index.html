@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Asphalte Express — Garage, classement et courses en ligne</title>
+<meta name="description" content="Jeu d'arcade automobile : esquivez le trafic, ramassez des pièces, achetez 30 voitures (certaines volent !), grimpez au classement et défiez vos amis en ligne." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div class="hud-top">
+    <div class="pill"><span class="lbl">Distance</span><b id="hDist">0 m</b></div>
+    <div class="pill"><span class="lbl">Vitesse</span><b id="hSpeed">0</b></div>
+    <div class="pill coin"><span class="lbl">Pièces</span><b id="hCoins">0</b></div>
+    <div class="pill" id="hTimeBox"><span class="lbl" id="hTimeLbl">Temps</span><b id="hTime">60</b></div>
+    <button class="btn small" id="pauseBtn">Pause</button>
+  </div>
+  <div class="hud-bars">
+    <div class="bar"><span>Coque</span><div class="track"><i id="bArmor"></i></div></div>
+    <div class="bar"><span>Turbo</span><div class="track"><i id="bNitro" class="nitro"></i></div></div>
+    <div class="bar" id="flyBar"><span>Vol</span><div class="track"><i id="bFly" class="fly"></i></div></div>
+  </div>
+  <div id="combo"></div>
+  <div id="raceBoard"></div>
+  <div id="toast"></div>
+  <div class="touch">
+    <button id="tLeft">←</button>
+    <button id="tFly">✈ Vol</button>
+    <button id="tNitro">Turbo</button>
+    <button id="tRight">→</button>
+  </div>
+</div>
+
+<!-- MENU -->
+<div id="menu" class="screen">
+  <header class="top">
+    <h1><span>ASPHALTE</span><em>EXPRESS</em></h1>
+    <div class="wallet"><span class="coin-ico"></span><b id="wallet">0</b></div>
+  </header>
+  <nav class="tabs">
+    <button data-tab="play" class="active">Jouer</button>
+    <button data-tab="garage">Garage</button>
+    <button data-tab="shop">Boutique</button>
+    <button data-tab="online">En ligne</button>
+    <button data-tab="ranking">Classement</button>
+    <button data-tab="codes">Codes</button>
+  </nav>
+
+  <section id="tab-play" class="tab active">
+    <div class="current">
+      <canvas id="curPreview" width="160" height="240"></canvas>
+      <div>
+        <h2 id="curName">—</h2>
+        <p id="curDesc" class="muted"></p>
+        <div id="curStats" class="stats"></div>
+      </div>
+    </div>
+    <label class="field">Nom de pilote <input id="pilotName" maxlength="16" placeholder="Pilote" /></label>
+    <div class="modes">
+      <button class="mode" data-mode="classic"><b>Classique</b><span>Sans fin · la difficulté monte</span></button>
+      <button class="mode" data-mode="chrono"><b>Chrono 60s</b><span>Checkpoints +10s</span></button>
+    </div>
+    <p class="muted keys">Clavier : ← → / A D pour diriger · ↑ accélérer · ↓ freiner · Espace turbo · F voler (voitures volantes) · Échap pause</p>
+  </section>
+
+  <section id="tab-garage" class="tab">
+    <p class="muted">Vos voitures. Sélectionnez-en une et améliorez-la avec vos pièces.</p>
+    <div id="garageList" class="grid"></div>
+  </section>
+
+  <section id="tab-shop" class="tab">
+    <p class="muted">30 voitures, de la citadine au vaisseau. Les modèles marqués <span class="tag fly">VOLE</span> peuvent survoler le trafic.</p>
+    <div id="shopList" class="grid"></div>
+  </section>
+
+  <section id="tab-online" class="tab">
+    <p class="muted">Course en ligne sur 3000 m : même trafic pour tous, le premier arrivé gagne. Partagez le code de salle avec vos amis.</p>
+    <div class="online-row">
+      <button class="btn" id="createRoom">Créer une salle</button>
+      <input id="roomCode" maxlength="6" placeholder="CODE" />
+      <button class="btn ghost" id="joinRoom">Rejoindre</button>
+    </div>
+    <div id="lobby" class="hidden">
+      <h2>Salle <span id="lobbyCode" class="mono"></span></h2>
+      <ul id="lobbyPlayers"></ul>
+      <button class="btn" id="startRace">Lancer la course</button>
+      <button class="btn ghost" id="leaveRoom">Quitter</button>
+      <p id="lobbyMsg" class="muted"></p>
+    </div>
+  </section>
+
+  <section id="tab-ranking" class="tab">
+    <div class="rank-tabs">
+      <button data-rank="classic" class="active">Classique (distance)</button>
+      <button data-rank="chrono">Chrono (distance)</button>
+      <button data-rank="race">Course en ligne (temps)</button>
+    </div>
+    <ol id="rankList" class="rank"></ol>
+    <button class="btn ghost small" id="refreshRank">Actualiser</button>
+  </section>
+
+  <section id="tab-codes" class="tab">
+    <p class="muted">Entrez un code secret.</p>
+    <div class="online-row">
+      <input id="codeInput" placeholder="Code" />
+      <button class="btn" id="codeBtn">Valider</button>
+    </div>
+    <p id="codeMsg"></p>
+  </section>
+</div>
+
+<!-- PAUSE / END -->
+<div id="overlay" class="screen small hidden">
+  <h2 id="ovTitle">Pause</h2>
+  <div id="ovBody"></div>
+  <div class="ov-actions">
+    <button class="btn" id="ovPrimary">Reprendre</button>
+    <button class="btn ghost" id="ovMenu">Menu principal</button>
+  </div>
+</div>
+
+<script src="cars.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
